@@ -1,0 +1,116 @@
+// This is your Prisma schema file
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ExamStatus {
+  ACTIVE
+  UPCOMING
+  EXPIRED
+  CLOSED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  password    String
+  role        Role     @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  savedExams  SavedExam[]
+
+  @@map("users")
+}
+
+model Category {
+  id    String  @id @default(cuid())
+  name  String
+  slug  String  @unique
+  icon  String?
+
+  exams Exam[]
+
+  @@map("categories")
+}
+
+model Exam {
+  id               String     @id @default(cuid())
+  title            String
+  slug             String     @unique
+  department       String
+  categoryId       String
+  vacancies        Int
+  salary           String
+  qualification    String
+  ageMin           Int
+  ageMax           Int
+  gender           String     @default("ALL") // MALE, FEMALE, ALL
+  states           String[]   @default([])    // eligible states, empty = all
+  applicationStart DateTime
+  applicationEnd   DateTime
+  examDate         DateTime?
+  officialWebsite  String
+  pdfUrl           String?
+  status           ExamStatus @default(ACTIVE)
+  description      String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  category    Category    @relation(fields: [categoryId], references: [id])
+  results     Result[]
+  admitCards  AdmitCard[]
+  savedExams  SavedExam[]
+
+  @@map("exams")
+}
+
+model Result {
+  id          String   @id @default(cuid())
+  examId      String
+  title       String
+  pdfUrl      String
+  publishedAt DateTime @default(now())
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("results")
+}
+
+model AdmitCard {
+  id          String   @id @default(cuid())
+  examId      String
+  title       String
+  pdfUrl      String
+  publishedAt DateTime @default(now())
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("admit_cards")
+}
+
+model SavedExam {
+  id        String   @id @default(cuid())
+  userId    String
+  examId    String
+  savedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, examId])
+  @@map("saved_exams")
+}
